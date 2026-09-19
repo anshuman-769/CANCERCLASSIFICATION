@@ -12,6 +12,10 @@ import warnings
 import os
 warnings.filterwarnings('ignore')
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_DIR = os.path.join(BASE_DIR, 'model')
+os.makedirs(MODEL_DIR, exist_ok=True)
+
 # Import ML models
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
@@ -311,7 +315,7 @@ elif app_mode == "Train Models":
                     'feature_names': feature_names
                 }
             
-            joblib.dump(model_data, f"model/{name.replace(' ', '_').lower()}.pkl")
+            joblib.dump(model_data, os.path.join(MODEL_DIR, f"{name.replace(' ', '_').lower()}.pkl"))
         
         # Display results table
         results_df = pd.DataFrame(results)
@@ -327,7 +331,7 @@ elif app_mode == "Train Models":
             'scaler': scaler,
             'feature_names': feature_names
         }
-        joblib.dump(scaler_data, "model/scaler.pkl")
+        joblib.dump(scaler_data, os.path.join(MODEL_DIR, "scaler.pkl"))
 
 # Model Evaluation Section
 elif app_mode == "Model Evaluation":
@@ -346,7 +350,7 @@ elif app_mode == "Model Evaluation":
         for model_file in model_files:
             model_name = model_file.replace('.pkl', '').replace('_', ' ').title()
             try:
-                model_data = joblib.load(f"model/{model_file}")
+                model_data = joblib.load(os.path.join(MODEL_DIR, model_file))
                 models[model_name] = model_data
                 st.success(f"✅ Loaded {model_name}")
             except:
@@ -358,7 +362,7 @@ elif app_mode == "Model Evaluation":
         _, X_test, _, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
         
         # Load scaler with feature names
-        scaler_data = joblib.load("model/scaler.pkl")
+        scaler_data = joblib.load(os.path.join(MODEL_DIR, "scaler.pkl"))
         scaler = scaler_data.get('scaler') if isinstance(scaler_data, dict) else scaler_data
         
         # Evaluate each model
@@ -445,7 +449,7 @@ elif app_mode == "Make Predictions":
     # Load data.csv from repository
     try:
         # Load the data
-        test_df = pd.read_csv("data.csv")
+        test_df = pd.read_csv(os.path.join(BASE_DIR, "data.csv"))
         
         st.success("✅ Successfully loaded data.csv from repository")
         
@@ -501,7 +505,7 @@ elif app_mode == "Make Predictions":
                         try:
                             # Load selected model
                             model_file = selected_model.lower().replace(' ', '_') + '.pkl'
-                            model_data = joblib.load(f"model/{model_file}")
+                            model_data = joblib.load(os.path.join(MODEL_DIR, model_file))
                             model = model_data['model']
                             requires_scaling = model_data.get('requires_scaling', False)
                             
@@ -521,7 +525,7 @@ elif app_mode == "Make Predictions":
 
                             # Load scaler if needed
                             if requires_scaling:
-                                scaler_data = joblib.load("model/scaler.pkl")
+                                scaler_data = joblib.load(os.path.join(MODEL_DIR, "scaler.pkl"))
                                 scaler = scaler_data['scaler']
                                 X_test = scaler.transform(aligned_df[model_feature_names])
                             else:
